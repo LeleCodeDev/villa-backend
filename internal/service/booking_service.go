@@ -266,10 +266,6 @@ func (s *BookingService) Create(ctx context.Context, currentUser model.User, req
 			return appError.NotFound(fmt.Sprintf("Rental option not found with ID: %d", req.RentalOptionID))
 		}
 
-		if rentalOption.MaxCapacity < req.GuestCount {
-			return appError.BadRequest(fmt.Sprintf("Max capacity is %d guest", rentalOption.MaxCapacity))
-		}
-
 		// get reason
 		reason, err := txReasonRepo.GetByID(ctx, req.ReasonID)
 		if err != nil {
