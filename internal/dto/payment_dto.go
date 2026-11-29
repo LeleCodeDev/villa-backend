@@ -17,6 +17,17 @@ type (
 		PaymentType       string `json:"payment_type"`
 	}
 
+	PaymentQuery struct {
+		PaginationQuery
+		SortQuery
+		Search    string              `form:"search"`
+		Status    model.PaymentStatus `form:"status" binding:"omitempty,oneof=pending paid canceled failed expired"`
+		Kind      model.PaymentKind   `form:"kind" binding:"omitempty,oneof=full deposit balance"`
+		StartDate string              `form:"start_date" binding:"omitempty,datetime=2006-01-02"`
+		EndDate   string              `form:"end_date" binding:"omitempty,datetime=2006-01-02"`
+		Unpage    bool                `form:"unpage"`
+	}
+
 	PaymentResponse struct {
 		ID             uint                `json:"id"`
 		OrderID        string              `json:"order_id"`
@@ -33,3 +44,8 @@ type (
 		UpdatedAt      time.Time           `json:"updated_at"`
 	}
 )
+
+func (pq *PaymentQuery) SetDefault() {
+	pq.setDefaultPagination()
+	pq.SetDefaultSort(SortAsc)
+}

@@ -10,6 +10,7 @@ import (
 	appError "github.com/lelecodedev/villa-backend/internal/apperror"
 	"github.com/lelecodedev/villa-backend/internal/client"
 	"github.com/lelecodedev/villa-backend/internal/dto"
+	"github.com/lelecodedev/villa-backend/internal/mapper"
 	"github.com/lelecodedev/villa-backend/internal/model"
 	"github.com/lelecodedev/villa-backend/internal/notification"
 	"github.com/lelecodedev/villa-backend/internal/payment"
@@ -51,6 +52,20 @@ func NewPaymentService(
 		client:           client,
 		notifier:         notifier,
 	}
+}
+
+func (s *PaymentService) GetAll(ctx context.Context, query dto.PaymentQuery) ([]dto.PaymentResponse, int64, error) {
+	payments, total, err := s.paymentRepo.GetAll(ctx, query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	responses := make([]dto.PaymentResponse, 0, len(payments))
+	for _, payment := range payments {
+		responses = append(responses, mapper.ToPaymentResponse(&payment))
+	}
+
+	return responses, total, nil
 }
 
 func (s *PaymentService) HandleNotificationCallback(ctx context.Context, n dto.MidtransCallbackRequest) error {

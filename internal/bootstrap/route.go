@@ -9,9 +9,6 @@ import (
 func (a *App) RegisterRoute() {
 	api := a.Router.Group("/api")
 
-	api.POST("/payments/midtrans/notification", a.PaymentHandler.Notification)
-	api.GET("/payments/midtrans/notification", a.PaymentHandler.Notification)
-
 	api.Static("/uploads", "uploads")
 
 	auth := api.Group("/auth")
@@ -95,6 +92,10 @@ func (a *App) RegisterRoute() {
 
 		// Villa Rule
 		public.GET("/villa-rules", a.VillaRuleHandler.GetAllvillaRules)
+
+		// Payment Callback
+		public.POST("/payments/midtrans/notification", a.PaymentHandler.Notification)
+		public.GET("/payments/midtrans/notification", a.PaymentHandler.Notification)
 	}
 
 	authenticated := api.Group("")
@@ -305,5 +306,8 @@ func (a *App) RegisterRoute() {
 		admin.POST("/vouchers", a.VoucherHandler.CreateVoucher)
 		admin.PUT("/vouchers/:id", a.VoucherHandler.UpdateVoucher)
 		admin.DELETE("/vouchers/:id", a.VoucherHandler.DeleteVoucher)
+
+		// Payment
+		admin.GET("/payments", a.PaymentHandler.GetAllPayments)
 	}
 }

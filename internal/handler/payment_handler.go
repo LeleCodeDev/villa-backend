@@ -7,6 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 	appError "github.com/lelecodedev/villa-backend/internal/apperror"
 	"github.com/lelecodedev/villa-backend/internal/dto"
+	"github.com/lelecodedev/villa-backend/internal/pagination"
+	"github.com/lelecodedev/villa-backend/internal/response"
 	"github.com/lelecodedev/villa-backend/internal/service"
 )
 
@@ -14,6 +16,31 @@ type PaymentHandler struct{ service *service.PaymentService }
 
 func NewPaymentHandler(service *service.PaymentService) *PaymentHandler {
 	return &PaymentHandler{service: service}
+}
+
+func (h *PaymentHandler) GetAllPayments(c *gin.Context) {
+	var query dto.PaymentQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		response.HandleValidationError(c, err)
+		return
+	}
+
+	query.SetDefault()
+	ctx := c.Request.Context()
+
+	payments, total, err := h.service.GetAll(ctx, query)
+	if err != nil {
+		response.HandleServiceError(c, err)
+		return
+	}
+
+	if query.Unpage {
+		response.Success(c, http.StatusOK, "All payments successfully fetched!", payments)
+		return
+	}
+
+	pagination := pagination.BuildPagination(query.Page, query.Size, total)
+	response.Paginated(c, http.StatusOK, "All payments successfully fetched!", payments, pagination)
 }
 
 func (h *PaymentHandler) Notification(c *gin.Context) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/lelecodedev/villa-backend/internal/dto"
 	"github.com/lelecodedev/villa-backend/internal/model"
 	"gorm.io/gorm"
 )
@@ -19,6 +20,50 @@ func NewPaymentRepository(db *gorm.DB) *PaymentRepository {
 
 func (r *PaymentRepository) WithTx(tx *gorm.DB) *PaymentRepository {
 	return &PaymentRepository{db: tx}
+}
+
+func (r *PaymentRepository) GetAll(ctx context.Context, query dto.PaymentQuery) ([]model.Payment, int64, error) {
+	var payments []model.Payment
+	var total int64
+
+	db := r.db.WithContext(ctx).Model(&model.Payment{})
+
+	if query.Status != "" {
+		db = db.Where("status = ?", query.Status)
+	}
+
+	if query.Kind != "" {
+		db = db.Where("kind = ?", query.Kind)
+	}
+
+	if query.StartDate != "" {
+		db = db.Where("created_at >= ? ", query.StartDate)
+	}
+
+	if query.EndDate != "" {
+		endDate, _ := time.Parse("2006-01-02", query.EndDate)
+		db = db.Where("created_at <= ? ", endDate.AddDate(0, 0, 1))
+	}
+
+	if query.Search != "" {
+		db = db.Where("order_id LIKE %?%", query.Search)
+	}
+
+	if err := db.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	db = db.Order("created_at " + string(query.Sort))
+
+	if !query.Unpage {
+		db = db.Offset(query.GetOffset()).Limit(query.Size)
+	}
+
+	if err := db.Find(&payments).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return payments, 0, nil
 }
 
 func (r *PaymentRepository) GetAllByBookingID(ctx context.Context, bookingID uint) ([]model.Payment, error) {
