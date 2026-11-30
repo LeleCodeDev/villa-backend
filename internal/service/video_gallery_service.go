@@ -61,6 +61,14 @@ func (s *VideoGalleryService) Create(ctx context.Context, req dto.VideoGalleryRe
 	var createdVideoGallery *model.VideoGallery
 	var videoPath *string
 
+	if req.Video != nil {
+		path, err := video.Save("uploads/video_galleries", req.Video, video.DefaultOptions())
+		if err != nil {
+			return dto.VideoGalleryResponse{}, err
+		}
+		videoPath = &path
+	}
+
 	if err := s.txManager.Transaction(ctx, func(tx *gorm.DB) error {
 		txRepo := s.repo.WithTx(tx)
 
@@ -70,7 +78,6 @@ func (s *VideoGalleryService) Create(ctx context.Context, req dto.VideoGalleryRe
 			if err != nil {
 				return err
 			}
-
 			sortOrder = maxOrder + 1
 		} else {
 			sortOrder = *req.SortOrder
@@ -79,22 +86,12 @@ func (s *VideoGalleryService) Create(ctx context.Context, req dto.VideoGalleryRe
 			}
 		}
 
-		if req.Video != nil {
-			path, err := video.Save("uploads/video_galleries", req.Video, video.DefaultOptions())
-			if err != nil {
-				return err
-			}
-
-			videoPath = &path
-		}
-
 		gallery := mapper.ToVideoGalleryModel(req, videoPath, sortOrder)
 		if err := txRepo.Create(ctx, gallery); err != nil {
 			return err
 		}
 
 		createdVideoGallery = gallery
-
 		return nil
 	}); err != nil {
 		if videoPath != nil {
@@ -102,7 +99,6 @@ func (s *VideoGalleryService) Create(ctx context.Context, req dto.VideoGalleryRe
 				log.Printf("failed to cleanup video %s: %v", *videoPath, delErr)
 			}
 		}
-
 		return dto.VideoGalleryResponse{}, err
 	}
 
@@ -113,6 +109,22 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 	var updatedVideoGallery *model.VideoGallery
 	var oldVideo *string
 	var newVideo *string
+
+	if req.Video != nil {
+		existing, err := s.repo.GetByID(ctx, id)
+		if err != nil {
+			return dto.VideoGalleryResponse{}, err
+		}
+		if existing == nil {
+			return dto.VideoGalleryResponse{}, appError.NotFound(fmt.Sprintf("Video gallery not found with ID: %d", id))
+		}
+
+		path, err := video.Save("uploads/video_galleries", req.Video, video.DefaultOptions())
+		if err != nil {
+			return dto.VideoGalleryResponse{}, err
+		}
+		newVideo = &path
+	}
 
 	if err := s.txManager.Transaction(ctx, func(tx *gorm.DB) error {
 		txRepo := s.repo.WithTx(tx)
@@ -130,7 +142,7 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 
 		if newOrder == nil {
 			newOrder = &oldOrder
-		} else if newOrder != &oldOrder {
+		} else if *newOrder != oldOrder {
 			if *newOrder < oldOrder {
 				if err := txRepo.UpdateSortOrderRange(ctx, *newOrder, oldOrder-1, +1); err != nil {
 					return err
@@ -142,25 +154,18 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 			}
 		}
 
-		videopath := gallery.Video
-		if req.Video != nil {
-			path, err := video.Save("uploads/video_galleries", req.Video, video.DefaultOptions())
-			if err != nil {
-				return err
-			}
-
-			newVideo = &path
+		videoPath := gallery.Video
+		if newVideo != nil {
 			oldVideo = gallery.Video
-			videopath = &path
+			videoPath = newVideo
 		}
 
-		mapper.UpdateVideoGalleryModel(gallery, req, videopath, *newOrder)
+		mapper.UpdateVideoGalleryModel(gallery, req, videoPath, *newOrder)
 		if err := txRepo.Update(ctx, gallery); err != nil {
 			return err
 		}
 
 		updatedVideoGallery = gallery
-
 		return nil
 	}); err != nil {
 		if newVideo != nil {
@@ -168,7 +173,6 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 				log.Printf("failed to cleanup new video %s: %v", *newVideo, delErr)
 			}
 		}
-
 		return dto.VideoGalleryResponse{}, err
 	}
 

@@ -73,8 +73,12 @@ func Save(basePath string, fh *multipart.FileHeader, opts SaveOptions) (string, 
 		"-movflags", "+faststart",
 		outPath,
 	)
-	if err := cmd.Run(); err != nil {
-		log.Println(err)
+
+	now := time.Now()
+	out, err := cmd.CombinedOutput()
+	log.Printf("ffmpeg took %s", time.Since(now))
+	if err != nil {
+		log.Printf("ffmpeg error: %v\n%s", err, out)
 		return "", appError.BadRequest("Uploaded file is not a valid video")
 	}
 
