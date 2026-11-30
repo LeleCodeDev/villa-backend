@@ -19,7 +19,7 @@ func NewVideoGalleryHandler(service *service.VideoGalleryService) *VideoGalleryH
 	return &VideoGalleryHandler{service: service}
 }
 
-func (h *VideoGalleryHandler) GetAllGalleries(c *gin.Context) {
+func (h *VideoGalleryHandler) GetAllVideoGalleries(c *gin.Context) {
 	var query dto.VideoGalleryQuery
 	if err := c.ShouldBind(&query); err != nil {
 		response.HandleValidationError(c, err)
