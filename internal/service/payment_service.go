@@ -54,18 +54,30 @@ func NewPaymentService(
 	}
 }
 
-func (s *PaymentService) GetAll(ctx context.Context, query dto.PaymentQuery) ([]dto.PaymentResponse, int64, error) {
+func (s *PaymentService) GetAll(ctx context.Context, query dto.PaymentQuery) ([]dto.AdminPaymentResponse, int64, error) {
 	payments, total, err := s.paymentRepo.GetAll(ctx, query)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	responses := make([]dto.PaymentResponse, 0, len(payments))
+	responses := make([]dto.AdminPaymentResponse, 0, len(payments))
 	for _, payment := range payments {
-		responses = append(responses, mapper.ToPaymentResponse(&payment))
+		responses = append(responses, mapper.ToAdminPaymentResponse(&payment))
 	}
 
 	return responses, total, nil
+}
+
+func (s *PaymentService) GetByID(ctx context.Context, id uint) (dto.AdminPaymentResponse, error) {
+	payment, err := s.paymentRepo.GetByID(ctx, id)
+	if err != nil {
+		return dto.AdminPaymentResponse{}, err
+	}
+	if payment == nil {
+		return dto.AdminPaymentResponse{}, appError.NotFound(fmt.Sprintf("Payment not found with ID: %d", id))
+	}
+
+	return mapper.ToAdminPaymentResponse(payment), err
 }
 
 func (s *PaymentService) HandleNotificationCallback(ctx context.Context, n dto.MidtransCallbackRequest) error {

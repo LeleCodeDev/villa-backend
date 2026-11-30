@@ -308,5 +308,6 @@ func (a *App) RegisterRoute() {
 
 		// Payment
 		admin.GET("/payments", a.PaymentHandler.GetAllPayments)
+		admin.GET("/payments/:id", a.PaymentHandler.GetPaymentByID)
 	}
 }

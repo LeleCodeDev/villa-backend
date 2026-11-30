@@ -43,6 +43,22 @@ type (
 		CreatedAt      time.Time           `json:"created_at"`
 		UpdatedAt      time.Time           `json:"updated_at"`
 	}
+
+	AdminPaymentResponse struct {
+		ID           uint                  `json:"id"`
+		OrderID      string                `json:"order_id"`
+		Booking      *BookingResponse      `json:"booking,omitempty"`
+		EventBooking *EventBookingResponse `json:"event_booking,omitempty"`
+		Kind         model.PaymentKind     `json:"kind"`
+		Status       model.PaymentStatus   `json:"status"`
+		Amount       int64                 `json:"amount"`
+		SnapToken    *string               `json:"snap_token"`
+		RedirectURL  *string               `json:"redirect_url"`
+		PaidAt       *time.Time            `json:"paid_at"`
+		ExpiresAt    *time.Time            `json:"expires_at,omitempty"`
+		CreatedAt    time.Time             `json:"created_at"`
+		UpdatedAt    time.Time             `json:"updated_at"`
+	}
 )
 
 func (pq *PaymentQuery) SetDefault() {

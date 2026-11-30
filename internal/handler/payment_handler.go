@@ -10,6 +10,7 @@ import (
 	"github.com/lelecodedev/villa-backend/internal/pagination"
 	"github.com/lelecodedev/villa-backend/internal/response"
 	"github.com/lelecodedev/villa-backend/internal/service"
+	"github.com/lelecodedev/villa-backend/internal/util"
 )
 
 type PaymentHandler struct{ service *service.PaymentService }
@@ -41,6 +42,24 @@ func (h *PaymentHandler) GetAllPayments(c *gin.Context) {
 
 	pagination := pagination.BuildPagination(query.Page, query.Size, total)
 	response.Paginated(c, http.StatusOK, "All payments successfully fetched!", payments, pagination)
+}
+
+func (h *PaymentHandler) GetPaymentByID(c *gin.Context) {
+	id, err := util.GetParamsID(c)
+	if err != nil {
+		response.HandleServiceError(c, err)
+		return
+	}
+
+	ctx := c.Request.Context()
+
+	payment, err := h.service.GetByID(ctx, id)
+	if err != nil {
+		response.HandleServiceError(c, err)
+		return
+	}
+
+	response.Success(c, http.StatusOK, "Payment successfully fetched!", payment)
 }
 
 func (h *PaymentHandler) Notification(c *gin.Context) {

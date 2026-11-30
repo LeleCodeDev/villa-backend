@@ -37,23 +37,32 @@ func (r *PaymentRepository) GetAll(ctx context.Context, query dto.PaymentQuery) 
 	}
 
 	if query.StartDate != "" {
-		db = db.Where("created_at >= ? ", query.StartDate)
+		start, err := time.Parse("2006-01-02", query.StartDate)
+		if err != nil {
+			return nil, 0, err
+		}
+		db = db.Where("created_at >= ?", start)
 	}
 
 	if query.EndDate != "" {
-		endDate, _ := time.Parse("2006-01-02", query.EndDate)
-		db = db.Where("created_at <= ? ", endDate.AddDate(0, 0, 1))
+		end, err := time.Parse("2006-01-02", query.EndDate)
+		if err != nil {
+			return nil, 0, err
+		}
+		db = db.Where("created_at < ?", end.AddDate(0, 0, 1))
 	}
 
 	if query.Search != "" {
-		db = db.Where("order_id LIKE %?%", query.Search)
+		db = db.Where("order_id LIKE ?", "%"+query.Search+"%")
 	}
 
+	// Count before preloads and ordering
 	if err := db.Session(&gorm.Session{}).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
-	db = db.Order("created_at " + string(query.Sort))
+	db = r.withDetails(db).
+		Order("created_at " + string(query.Sort) + ", id " + string(query.Sort))
 
 	if !query.Unpage {
 		db = db.Offset(query.GetOffset()).Limit(query.Size)
@@ -63,7 +72,7 @@ func (r *PaymentRepository) GetAll(ctx context.Context, query dto.PaymentQuery) 
 		return nil, 0, err
 	}
 
-	return payments, 0, nil
+	return payments, total, nil
 }
 
 func (r *PaymentRepository) GetAllByBookingID(ctx context.Context, bookingID uint) ([]model.Payment, error) {
@@ -184,25 +193,44 @@ func (r *PaymentRepository) GetAllInEventBookingIds(ctx context.Context, eventBo
 	return payments, nil
 }
 
+func (r *PaymentRepository) GetByID(ctx context.Context, id uint) (*model.Payment, error) {
+	var payment model.Payment
+
+	if err := r.withDetails(r.db.WithContext(ctx)).
+		First(&payment, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &payment, nil
+}
+
 func (r *PaymentRepository) GetByOrderID(ctx context.Context, orderID string) (*model.Payment, error) {
 	var payment model.Payment
-	if err := r.db.WithContext(ctx).
+
+	if err := r.withDetails(r.db.WithContext(ctx)).
+		Where("order_id = ?", orderID).
+		First(&payment).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &payment, nil
+}
+
+func (r *PaymentRepository) withDetails(db *gorm.DB) *gorm.DB {
+	return db.
 		Preload("Booking").
 		Preload("Booking.User").
 		Preload("Booking.RentalOption").
 		Preload("Booking.BookingAddons.Addon").
 		Preload("EventBooking").
 		Preload("EventBooking.User").
-		Preload("EventBooking.VillaPackage").
-		Where("order_id = ?", orderID).
-		First(&payment).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
-
-		return nil, err
-	}
-	return &payment, nil
+		Preload("EventBooking.VillaPackage")
 }
 
 func (r *PaymentRepository) Create(ctx context.Context, payment *model.Payment) error {
