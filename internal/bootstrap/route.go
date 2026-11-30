@@ -31,6 +31,9 @@ func (a *App) RegisterRoute() {
 		// Gallery
 		public.GET("/galleries", a.GalleryHandler.GetAllGalleries)
 
+		// Video Gallery
+		public.GET("/video-galleries", a.VideoGalleryHandler.GetAllVideoGalleries)
+
 		// Application
 		public.GET("/application", a.ApplicationHandler.GetApplication)
 
@@ -168,6 +171,12 @@ func (a *App) RegisterRoute() {
 		admin.POST("/galleries", a.GalleryHandler.CreateGallery)
 		admin.PUT("/galleries/:id", a.GalleryHandler.UpdateGallery)
 		admin.DELETE("/galleries/:id", a.GalleryHandler.DeleteGallery)
+
+		// Video Gallery
+		admin.GET("/video-galleries/:id", a.VideoGalleryHandler.GetVideoGalleryByID)
+		admin.POST("/video-galleries", a.VideoGalleryHandler.CreateVideoGallery)
+		admin.PUT("/video-galleries/:id", a.VideoGalleryHandler.UpdateVideoGallery)
+		admin.DELETE("/video-galleries/:id", a.VideoGalleryHandler.DeleteVideoGallery)
 
 		// Application
 		admin.POST("/application", a.ApplicationHandler.CreateApplication)

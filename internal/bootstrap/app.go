@@ -59,6 +59,7 @@ type App struct {
 	VillaRuleHandler            *handler.VillaRuleHandler
 	WhatsappHandler             *handler.WhatsappHandler
 	VoucherHandler              *handler.VoucherHandler
+	VideoGalleryHandler         *handler.VideoGalleryHandler
 }
 
 func NewApp() *App {
@@ -101,6 +102,7 @@ func NewApp() *App {
 	eventBookingRequestRepo := repository.NewEventBookingRequestRepository(db)
 	villaRuleRepo := repository.NewVillaRuleRepository(db)
 	voucherRepo := repository.NewVoucherRepository(db)
+	videogalleryRepo := repository.NewVideoGalleryRepository(db)
 
 	notifier := notification.NewNotifier(whatsappClient, applicationRepo)
 
@@ -171,6 +173,7 @@ func NewApp() *App {
 	)
 	villaRuleService := service.NewVillaRuleService(txManager, villaRuleRepo)
 	whatsappService := service.NewWhatsappService(whatsappClient)
+	videoGalleryService := service.NewVideoGalleryService(txManager, videogalleryRepo)
 
 	app := &App{
 		Router:                      r,
@@ -209,6 +212,7 @@ func NewApp() *App {
 		VillaRuleHandler:            handler.NewVillaRuleHandler(villaRuleService),
 		WhatsappHandler:             handler.NewWhatsappHandler(whatsappService),
 		VoucherHandler:              handler.NewVoucherHandler(voucherService),
+		VideoGalleryHandler:         handler.NewVideoGalleryHandler(videoGalleryService),
 	}
 
 	app.Router.Use(cors.New(cors.Config{
