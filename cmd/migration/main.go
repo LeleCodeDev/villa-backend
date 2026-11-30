@@ -46,6 +46,7 @@ func main() {
 		&model.EventBookingRequest{},
 		&model.VillaRule{},
 		&model.Voucher{},
+		&model.VideoGallery{},
 	}
 
 	if err := db.AutoMigrate(models...); err != nil {
