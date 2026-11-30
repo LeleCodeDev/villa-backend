@@ -229,3 +229,35 @@ func (r *PaymentRepository) TransitionStatus(ctx context.Context, id uint, from,
 
 	return res.RowsAffected == 1, res.Error
 }
+
+func (r *PaymentRepository) ExpiresBookingPayments(ctx context.Context, now time.Time) (int64, error) {
+	updates := map[string]any{
+		"status":     model.PaymentStatusExpired,
+		"expires_at": nil,
+	}
+
+	res := r.db.WithContext(ctx).Model(&model.Payment{}).
+		Where("booking_id IS NOT NULL AND status = ? AND paid_at IS NULL AND expires_at IS NOT NULL AND expires_at <= ?",
+			model.PaymentStatusPending,
+			now,
+		).
+		Updates(updates)
+
+	return res.RowsAffected, res.Error
+}
+
+func (r *PaymentRepository) ExpiresEventBookingPayments(ctx context.Context, now time.Time) (int64, error) {
+	updates := map[string]any{
+		"status":     model.PaymentStatusExpired,
+		"expires_at": nil,
+	}
+
+	res := r.db.WithContext(ctx).Model(&model.Payment{}).
+		Where("event_booking_id IS NOT NULL AND status = ? AND paid_at IS NULL AND expires_at IS NOT NULL AND expires_at <= ?",
+			model.PaymentStatusPending,
+			now,
+		).
+		Updates(updates)
+
+	return res.RowsAffected, res.Error
+}

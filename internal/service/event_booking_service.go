@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"time"
 
@@ -374,4 +375,29 @@ func (s *EventBookingService) Complete(ctx context.Context, id uint) (dto.EventB
 	}
 
 	return mapper.ToEventBookingResponse(completeBooking, nil), nil
+}
+
+func (s *EventBookingService) SyncExpired(ctx context.Context) error {
+	now := time.Now()
+
+	return s.txManager.Transaction(ctx, func(tx *gorm.DB) error {
+		txRepo := s.repo.WithTx(tx)
+		txPaymentRepo := s.paymentRepo.WithTx(tx)
+
+		payments, err := txPaymentRepo.ExpiresBookingPayments(ctx, now)
+		if err != nil {
+			return err
+		}
+
+		eventBookings, err := txRepo.ExpiresBookings(ctx, now)
+		if err != nil {
+			return err
+		}
+
+		if payments > 0 || eventBookings > 0 {
+			log.Printf("expired %d payments, %d event bookings", payments, eventBookings)
+		}
+
+		return nil
+	})
 }

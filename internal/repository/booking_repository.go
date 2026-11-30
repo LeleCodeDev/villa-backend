@@ -84,6 +84,22 @@ func (r *BookingRepository) GetByID(ctx context.Context, id uint) (*model.Bookin
 	return &booking, nil
 }
 
+func (r *BookingRepository) ExpiresBookings(ctx context.Context, now time.Time) (int64, error) {
+	updates := map[string]any{
+		"status":     model.BookingStatusExpired,
+		"expires_at": nil,
+	}
+
+	res := r.db.WithContext(ctx).Model(&model.Booking{}).
+		Where("status = ? AND expires_at IS NOT NULL AND expires_at <= ?",
+			model.BookingStatusPending,
+			now,
+		).
+		Updates(updates)
+
+	return res.RowsAffected, res.Error
+}
+
 func (r *BookingRepository) TransitionStatus(ctx context.Context, id uint, from, to model.BookingStatus) (bool, error) {
 	updates := map[string]any{"status": to}
 

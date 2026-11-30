@@ -19,7 +19,7 @@ type SeasonPeriodService struct {
 	repo      *repository.SeasonPeriodRepository
 }
 
-func NewSeasionPeriodService(
+func NewSeasonPeriodService(
 	txManager *repository.TxManager,
 	repo *repository.SeasonPeriodRepository,
 ) *SeasonPeriodService {

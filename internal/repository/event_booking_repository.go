@@ -176,3 +176,19 @@ func (r *EventBookingRepository) GetBookingConflicts(
 
 	return conflicts, nil
 }
+
+func (r *EventBookingRepository) ExpiresBookings(ctx context.Context, now time.Time) (int64, error) {
+	updates := map[string]any{
+		"status":     model.EventBookingStatusExpired,
+		"expires_at": nil,
+	}
+
+	res := r.db.WithContext(ctx).Model(&model.EventBooking{}).
+		Where("status = ? AND expires_at IS NOT NULL AND expires_at <= ?",
+			model.EventBookingStatusPending,
+			now,
+		).
+		Updates(updates)
+
+	return res.RowsAffected, res.Error
+}

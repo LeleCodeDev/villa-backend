@@ -91,11 +91,10 @@ func (a *App) RegisterRoute() {
 		public.GET("/rental-prices/:id", a.RentalPriceHandler.GetRentalPriceByID)
 
 		// Villa Rule
-		public.GET("/villa-rules", a.VillaRuleHandler.GetAllvillaRules)
+		public.GET("/villa-rules", a.VillaRuleHandler.GetAllVillaRules)
 
 		// Payment Callback
 		public.POST("/payments/midtrans/notification", a.PaymentHandler.Notification)
-		public.GET("/payments/midtrans/notification", a.PaymentHandler.Notification)
 	}
 
 	authenticated := api.Group("")

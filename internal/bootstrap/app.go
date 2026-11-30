@@ -12,10 +12,12 @@ import (
 	"github.com/lelecodedev/villa-backend/internal/config"
 	"github.com/lelecodedev/villa-backend/internal/database"
 	"github.com/lelecodedev/villa-backend/internal/handler"
+	"github.com/lelecodedev/villa-backend/internal/job"
 	"github.com/lelecodedev/villa-backend/internal/middleware"
 	"github.com/lelecodedev/villa-backend/internal/notification"
 	"github.com/lelecodedev/villa-backend/internal/payment"
 	"github.com/lelecodedev/villa-backend/internal/repository"
+	"github.com/lelecodedev/villa-backend/internal/scheduler"
 	"github.com/lelecodedev/villa-backend/internal/service"
 	"gorm.io/gorm"
 )
@@ -23,6 +25,7 @@ import (
 type App struct {
 	Router                      *gin.Engine
 	DB                          *gorm.DB
+	Scheduler                   *scheduler.Scheduler
 	AuthMiddleware              gin.HandlerFunc
 	HealthHandler               *handler.HealthHandler
 	AuthHandler                 *handler.AuthHandler
@@ -66,6 +69,7 @@ func NewApp() *App {
 	txManager := repository.NewTxManager(db)
 	gateaway := payment.NewMidtransGateway()
 	whatsappClient := client.NewWhatsappClient(config.Env.WhatsappBaseURL, config.Env.WhatsappAPIKey, config.Env.WhatsappSessionID)
+	appScheduler := scheduler.NewScheduler()
 
 	applicationRepo := repository.NewApplicationRepository(db)
 	userRepo := repository.NewUserRepository(db)
@@ -123,7 +127,7 @@ func NewApp() *App {
 	reasonService := service.NewReasonService(txManager, reasonRepo)
 	whatsappTemplateService := service.NewWhatsappTemplateService(txManager, whatsappTemplateRepo)
 	rentalPriceService := service.NewRentalPriceService(txManager, rentalPriceRepo, rentalOptionRepo)
-	seasonPeriodService := service.NewSeasionPeriodService(txManager, seasonPeriodRepo)
+	seasonPeriodService := service.NewSeasonPeriodService(txManager, seasonPeriodRepo)
 	bookingService := service.NewBookingService(
 		txManager,
 		bookingRepo,
@@ -171,6 +175,7 @@ func NewApp() *App {
 	app := &App{
 		Router:                      r,
 		DB:                          db,
+		Scheduler:                   appScheduler,
 		AuthMiddleware:              middleware.AuthMiddleware(userRepo),
 		HealthHandler:               handler.NewHealthHandler(),
 		AuthHandler:                 handler.NewAuthHandler(authService),
@@ -216,12 +221,14 @@ func NewApp() *App {
 
 	app.RegisterRoute()
 
+	job.Register(appScheduler, bookingService, eventBookingService)
+
 	return app
 }
 
 func (a *App) Run(addr string) error {
-	err := a.Router.Run(addr)
-	return err
+	defer a.Scheduler.StopAllTasks()
+	return a.Router.Run(addr)
 }
 
 func setupValidator() {

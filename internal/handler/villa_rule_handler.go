@@ -19,7 +19,7 @@ func NewVillaRuleHandler(service *service.VillaRuleService) *VillaRuleHandler {
 	return &VillaRuleHandler{service: service}
 }
 
-func (h *VillaRuleHandler) GetAllvillaRules(c *gin.Context) {
+func (h *VillaRuleHandler) GetAllVillaRules(c *gin.Context) {
 	var query dto.VillaRuleQuery
 
 	if err := c.ShouldBind(&query); err != nil {
