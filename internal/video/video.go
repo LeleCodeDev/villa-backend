@@ -4,6 +4,7 @@ package video
 import (
 	"context"
 	"io"
+	"log"
 	"mime/multipart"
 	"os"
 	"os/exec"
@@ -25,7 +26,7 @@ type SaveOptions struct {
 func DefaultOptions() SaveOptions {
 	return SaveOptions{
 		Rules: media.Rules{
-			MaxSizeBytes: 50 * 1024 * 1024,
+			MaxSizeBytes: 100 * 1024 * 1024,
 			AllowedExts:  []string{"mp4", "mov", "webm"},
 		},
 		MaxWidth: 1280,
@@ -73,6 +74,7 @@ func Save(basePath string, fh *multipart.FileHeader, opts SaveOptions) (string, 
 		outPath,
 	)
 	if err := cmd.Run(); err != nil {
+		log.Println(err)
 		return "", appError.BadRequest("Uploaded file is not a valid video")
 	}
 

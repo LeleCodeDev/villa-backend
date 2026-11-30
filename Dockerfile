@@ -18,6 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 RUN mkdir -p /app/uploads
 
 FROM gcr.io/distroless/static-debian12
+COPY --from=mwader/static-ffmpeg:7.1 /ffmpeg /usr/local/bin/ffmpeg
 COPY --from=build /out/ /
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /app/uploads /app/uploads
