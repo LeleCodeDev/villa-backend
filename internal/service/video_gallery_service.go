@@ -31,6 +31,34 @@ func NewVideoGalleryService(
 	}
 }
 
+var encodeSem = make(chan struct{}, 1)
+
+const rawDir = "uploads/video_galleries/_raw"
+
+func (s *VideoGalleryService) encodeAsync(id uint, rawPath string, oldVideo *string) {
+	go func() {
+		encodeSem <- struct{}{}
+		defer func() { <-encodeSem }()
+		defer media.Delete(rawPath)
+
+		finalPath, err := video.Compress(rawPath, "uploads/video_galleries", video.DefaultOptions())
+		if err != nil {
+			log.Printf("video %d failed: %v", id, err)
+			_ = s.repo.UpdateVideoResult(context.Background(), id, oldVideo, "failed")
+			return
+		}
+
+		if err := s.repo.UpdateVideoResult(context.Background(), id, &finalPath, "ready"); err != nil {
+			_ = media.Delete(finalPath)
+			return
+		}
+
+		if oldVideo != nil {
+			_ = media.Delete(*oldVideo)
+		}
+	}()
+}
+
 func (s *VideoGalleryService) GetAll(ctx context.Context, query dto.VideoGalleryQuery) ([]dto.VideoGalleryResponse, int64, error) {
 	videoGalleries, total, err := s.repo.GetAll(ctx, query)
 	if err != nil {
@@ -58,17 +86,17 @@ func (s *VideoGalleryService) GetByID(ctx context.Context, id uint) (dto.VideoGa
 }
 
 func (s *VideoGalleryService) Create(ctx context.Context, req dto.VideoGalleryRequest) (dto.VideoGalleryResponse, error) {
-	var createdVideoGallery *model.VideoGallery
-	var videoPath *string
-
+	var rawPath *string
 	if req.Video != nil {
-		path, err := video.Save("uploads/video_galleries", req.Video, video.DefaultOptions())
+		path, err := video.SaveRaw(rawDir, req.Video, video.DefaultOptions())
 		if err != nil {
 			return dto.VideoGalleryResponse{}, err
 		}
-		videoPath = &path
+
+		rawPath = &path
 	}
 
+	var createdGallery *model.VideoGallery
 	if err := s.txManager.Transaction(ctx, func(tx *gorm.DB) error {
 		txRepo := s.repo.WithTx(tx)
 
@@ -86,44 +114,44 @@ func (s *VideoGalleryService) Create(ctx context.Context, req dto.VideoGalleryRe
 			}
 		}
 
-		gallery := mapper.ToVideoGalleryModel(req, videoPath, sortOrder)
+		gallery := mapper.ToVideoGalleryModel(req, nil, sortOrder)
+		gallery.Status = model.VideoGalleryStatusReady
+		if rawPath != nil {
+			gallery.Status = model.VideoGalleryStatusProcessing
+		}
+
 		if err := txRepo.Create(ctx, gallery); err != nil {
 			return err
 		}
 
-		createdVideoGallery = gallery
+		createdGallery = gallery
+
 		return nil
 	}); err != nil {
-		if videoPath != nil {
-			if delErr := media.Delete(*videoPath); delErr != nil {
-				log.Printf("failed to cleanup video %s: %v", *videoPath, delErr)
-			}
+		if rawPath != nil {
+			_ = media.Delete(*rawPath)
 		}
 		return dto.VideoGalleryResponse{}, err
 	}
 
-	return mapper.ToVideoGalleryResponse(createdVideoGallery), nil
+	if rawPath != nil {
+		s.encodeAsync(createdGallery.ID, *rawPath, nil)
+	}
+
+	return mapper.ToVideoGalleryResponse(createdGallery), nil
 }
 
 func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRequest, id uint) (dto.VideoGalleryResponse, error) {
 	var updatedVideoGallery *model.VideoGallery
 	var oldVideo *string
-	var newVideo *string
+	var rawPath *string
 
 	if req.Video != nil {
-		existing, err := s.repo.GetByID(ctx, id)
+		p, err := video.SaveRaw(rawDir, req.Video, video.DefaultOptions())
 		if err != nil {
 			return dto.VideoGalleryResponse{}, err
 		}
-		if existing == nil {
-			return dto.VideoGalleryResponse{}, appError.NotFound(fmt.Sprintf("Video gallery not found with ID: %d", id))
-		}
-
-		path, err := video.Save("uploads/video_galleries", req.Video, video.DefaultOptions())
-		if err != nil {
-			return dto.VideoGalleryResponse{}, err
-		}
-		newVideo = &path
+		rawPath = &p
 	}
 
 	if err := s.txManager.Transaction(ctx, func(tx *gorm.DB) error {
@@ -135,6 +163,9 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 		}
 		if gallery == nil {
 			return appError.NotFound(fmt.Sprintf("Video gallery not found with ID: %d", id))
+		}
+		if rawPath != nil && gallery.Status == "processing" {
+			return appError.BadRequest("A video is still being processed for this gallery")
 		}
 
 		oldOrder := gallery.SortOrder
@@ -154,13 +185,13 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 			}
 		}
 
-		videoPath := gallery.Video
-		if newVideo != nil {
+		mapper.UpdateVideoGalleryModel(gallery, req, gallery.Video, *newOrder)
+
+		if rawPath != nil {
 			oldVideo = gallery.Video
-			videoPath = newVideo
+			gallery.Status = "processing"
 		}
 
-		mapper.UpdateVideoGalleryModel(gallery, req, videoPath, *newOrder)
 		if err := txRepo.Update(ctx, gallery); err != nil {
 			return err
 		}
@@ -168,18 +199,17 @@ func (s *VideoGalleryService) Update(ctx context.Context, req dto.VideoGalleryRe
 		updatedVideoGallery = gallery
 		return nil
 	}); err != nil {
-		if newVideo != nil {
-			if delErr := media.Delete(*newVideo); delErr != nil {
-				log.Printf("failed to cleanup new video %s: %v", *newVideo, delErr)
+		if rawPath != nil {
+			if delErr := media.Delete(*rawPath); delErr != nil {
+				log.Printf("failed to cleanup raw video %s: %v", *rawPath, delErr)
 			}
 		}
+
 		return dto.VideoGalleryResponse{}, err
 	}
 
-	if oldVideo != nil {
-		if delErr := media.Delete(*oldVideo); delErr != nil {
-			log.Printf("failed to delete old video %s: %v", *oldVideo, delErr)
-		}
+	if rawPath != nil {
+		s.encodeAsync(id, *rawPath, oldVideo)
 	}
 
 	return mapper.ToVideoGalleryResponse(updatedVideoGallery), nil

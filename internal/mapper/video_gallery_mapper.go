@@ -13,6 +13,7 @@ func ToVideoGalleryResponse(gallery *model.VideoGallery) dto.VideoGalleryRespons
 		Description: gallery.Description,
 		Type:        gallery.Type,
 		Video:       media.BuildURLPtr(gallery.Video),
+		Status:      gallery.Status,
 		SortOrder:   gallery.SortOrder,
 		CreatedAt:   gallery.CreatedAt,
 		UpdatedAt:   gallery.UpdatedAt,

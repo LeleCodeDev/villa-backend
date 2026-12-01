@@ -98,3 +98,17 @@ func (r *VideoGalleryRepository) ShiftSortOrder(ctx context.Context, sortOrder i
 		Where("sort_order >= ?", sortOrder).
 		Update("sort_order", gorm.Expr("sort_order + 1")).Error
 }
+
+func (r *VideoGalleryRepository) UpdateVideoResult(ctx context.Context, id uint, path *string, status string) error {
+	res := r.db.WithContext(ctx).Model(&model.VideoGallery{}).
+		Where("id = ?", id).
+		Updates(map[string]any{"video": path, "status": status})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+
+	return nil
+}

@@ -16,14 +16,15 @@ type (
 	}
 
 	VideoGalleryResponse struct {
-		ID          uint                   `json:"id"`
-		Title       string                 `json:"title"`
-		Description string                 `json:"description"`
-		Video       *string                `json:"video"`
-		Type        model.VideoGalleryType `json:"type"`
-		SortOrder   int                    `json:"sort_order"`
-		CreatedAt   time.Time              `json:"created_at"`
-		UpdatedAt   time.Time              `json:"updated_at"`
+		ID          uint                     `json:"id"`
+		Title       string                   `json:"title"`
+		Description string                   `json:"description"`
+		Video       *string                  `json:"video"`
+		Type        model.VideoGalleryType   `json:"type"`
+		Status      model.VideoGalleryStatus `json:"status"`
+		SortOrder   int                      `json:"sort_order"`
+		CreatedAt   time.Time                `json:"created_at"`
+		UpdatedAt   time.Time                `json:"updated_at"`
 	}
 
 	VideoGalleryRequest struct {

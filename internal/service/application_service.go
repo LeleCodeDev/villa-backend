@@ -154,7 +154,7 @@ func (s *ApplicationService) Update(ctx context.Context, req dto.ApplicationRequ
 
 		musicPath := application.Music
 		if req.Music != nil {
-			path, err := image.Save("uploads/application", req.Music, image.DefaultOptions())
+			path, err := audio.Save("uploads/application", req.Music, audio.DefaultOptions())
 			if err != nil {
 				return err
 			}
@@ -165,7 +165,7 @@ func (s *ApplicationService) Update(ctx context.Context, req dto.ApplicationRequ
 
 		weddingMusicPath := application.WeddingMusic
 		if req.WeddingMusic != nil {
-			path, err := image.Save("uploads/application", req.WeddingMusic, image.DefaultOptions())
+			path, err := audio.Save("uploads/application", req.WeddingMusic, audio.DefaultOptions())
 			if err != nil {
 				return err
 			}
