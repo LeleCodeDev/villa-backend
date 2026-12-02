@@ -89,7 +89,12 @@ func (s *PaymentService) HandleNotificationCallback(ctx context.Context, n dto.M
 		return appError.NotFound(fmt.Sprintf("Payment not found with order ID : %s", n.OrderID))
 	}
 
-	status, err := s.gateway.CheckTransaction(ctx, n.OrderID)
+	checkID := n.OrderID
+	if n.Bank == "seabank" {
+		checkID = n.TransactionID
+	}
+
+	status, err := s.gateway.CheckTransaction(ctx, checkID)
 	if err != nil {
 		return err
 	}

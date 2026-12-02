@@ -22,7 +22,7 @@ type SaveOptions struct {
 func DefaultOptions() SaveOptions {
 	return SaveOptions{
 		Rules: media.Rules{
-			MaxSizeBytes: 5 * 1024 * 1024,
+			MaxSizeBytes: 10 * 1024 * 1024,
 			AllowedExts:  []string{"jpeg", "jpg", "png", "webp"},
 		},
 		MaxWidth:    1280,
