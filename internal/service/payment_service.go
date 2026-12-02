@@ -90,7 +90,7 @@ func (s *PaymentService) HandleNotificationCallback(ctx context.Context, n dto.M
 	}
 
 	checkID := n.OrderID
-	if n.Bank == "seabank" {
+	if n.Bank == "seabank" || n.Bank == "bsi" {
 		checkID = n.TransactionID
 	}
 

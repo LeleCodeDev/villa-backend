@@ -103,7 +103,7 @@ func parseEventBookingDates(start, end string) (time.Time, time.Time, error) {
 		return time.Time{}, time.Time{}, appError.BadRequest("invalid end_at, expected YYYY-MM-DD HH:MM")
 	}
 
-	if endAt.Before(startAt) {
+	if !endAt.After(startAt) {
 		return time.Time{}, time.Time{}, appError.BadRequest("end_at must be after start_at")
 	}
 

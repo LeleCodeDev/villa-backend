@@ -111,20 +111,6 @@ func (r *EventBookingRepository) Delete(ctx context.Context, eventBooking *model
 	return r.db.WithContext(ctx).Delete(eventBooking).Error
 }
 
-func (r *EventBookingRepository) GetByOrderID(ctx context.Context, orderID string) (*model.EventBooking, error) {
-	var eventBooking model.EventBooking
-	if err := r.db.WithContext(ctx).
-		Where("payment_order_id = ?", orderID).
-		First(&eventBooking).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
-
-		return nil, err
-	}
-	return &eventBooking, nil
-}
-
 func (r *EventBookingRepository) TransitionStatus(ctx context.Context, id uint, from, to model.EventBookingStatus) (bool, error) {
 	updates := map[string]any{"status": to}
 
@@ -164,7 +150,7 @@ func (r *EventBookingRepository) GetBookingConflicts(
 			model.EventBookingStatusCompleted,
 			model.EventBookingStatusNotShow,
 		}).
-		Where("start_at <= ? AND end_at >= ?", out, in)
+		Where("start_at < ? AND end_at > ?", out, in)
 
 	if excludeID > 0 {
 		db = db.Where("id != ?", excludeID)

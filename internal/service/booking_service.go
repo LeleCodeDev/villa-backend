@@ -166,7 +166,7 @@ func calculateStay(prices []model.RentalPrice, seasonPeriods []model.SeasonPerio
 	}
 
 	var total int64
-	for d := checkIn; !d.After(checkOut); d = d.AddDate(0, 0, 1) {
+	for d := checkIn; d.Before(checkOut); d = d.AddDate(0, 0, 1) {
 
 		season := model.SeasonReguler
 		for _, sp := range seasonPeriods {
