@@ -185,7 +185,7 @@ func (s *LogoService) Delete(ctx context.Context, id uint) error {
 
 		return txRepo.Delete(ctx, logo)
 	}); err != nil {
-		return nil
+		return err
 	}
 
 	if imagePath != "" {
