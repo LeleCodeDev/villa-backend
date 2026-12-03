@@ -142,7 +142,7 @@ func (a *App) RegisterRoute() {
 		// Reason
 		user.POST("/my-reasons", a.ReasonHandler.CreateCustomReason)
 
-		// Voucher
+		// Voucher validate
 		user.POST("/vouchers/validate", a.VoucherHandler.ValidateVoucher)
 	}
 
