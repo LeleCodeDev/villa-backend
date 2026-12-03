@@ -26,7 +26,7 @@ type SaveOptions struct {
 func DefaultOptions() SaveOptions {
 	return SaveOptions{
 		Rules: media.Rules{
-			MaxSizeBytes: 100 * 1024 * 1024,
+			MaxSizeBytes: 250 * 1024 * 1024,
 			AllowedExts:  []string{"mp4", "mov", "webm"},
 		},
 		MaxWidth: 1280,
