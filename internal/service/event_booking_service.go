@@ -272,7 +272,7 @@ func (s *EventBookingService) Cancel(ctx context.Context, currentUser model.User
 			return err
 		}
 		if !moved {
-			return appError.Conflict("Booking status has changed!")
+			return appError.Conflict("Event booking status has changed!")
 		}
 
 		pendingPayment, err := txPaymentRepo.GetByEventBookingIDAndStatus(ctx, eventBooking.ID, model.PaymentStatusPending)
@@ -326,6 +326,10 @@ func (s *EventBookingService) CheckIn(ctx context.Context, id uint) (dto.EventBo
 			return appError.BadRequest("Event booking status is not paid")
 		}
 
+		if eventBooking.CheckInAt != nil {
+			return appError.BadRequest("Event booking has already been check in")
+		}
+
 		now := time.Now()
 		eventBooking.CheckInAt = &now
 		if err := txEventBookingRepo.Update(ctx, eventBooking); err != nil {
@@ -357,7 +361,11 @@ func (s *EventBookingService) Complete(ctx context.Context, id uint) (dto.EventB
 		}
 
 		if eventBooking.Status != model.EventBookingStatusPaid {
-			return appError.BadRequest("Booking status is not paid")
+			return appError.BadRequest("Event booking status is not paid")
+		}
+
+		if eventBooking.CheckInAt == nil {
+			return appError.BadRequest("Event booking has not been checked in yet")
 		}
 
 		now := time.Now()

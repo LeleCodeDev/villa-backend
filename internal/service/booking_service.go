@@ -674,6 +674,10 @@ func (s *BookingService) CheckIn(ctx context.Context, id uint) (dto.BookingRespo
 			return appError.BadRequest("Booking status is not paid")
 		}
 
+		if booking.CheckInAt != nil {
+			return appError.BadRequest("Booking has already been check in")
+		}
+
 		now := time.Now()
 		booking.CheckInAt = &now
 		if err := txBookingRepo.Update(ctx, booking); err != nil {
@@ -706,6 +710,10 @@ func (s *BookingService) Complete(ctx context.Context, id uint) (dto.BookingResp
 
 		if booking.Status != model.BookingStatusPaid {
 			return appError.BadRequest("Booking status is not paid")
+		}
+
+		if booking.CheckInAt == nil {
+			return appError.BadRequest("Booking has not been checked in yet")
 		}
 
 		now := time.Now()
